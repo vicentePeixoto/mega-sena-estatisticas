@@ -1,0 +1,184 @@
+{
+  const M = Motor, S = SORTEIOS, V = new Set(VIRADAS), MAX = 10, PRECO = 6; // preço da aposta de 6 dezenas, em R$
+  const $ = id => document.getElementById(id), dd = n => String(n).padStart(2, '0');
+  const num = n => n.toLocaleString('pt-BR'), br = d => d.split('-').reverse().join('/');
+  const vez = n => `${num(n)} ${n === 1 ? 'vez' : 'vezes'}`;
+  const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt()};`);
+  const bolas = (l, p = '') => `<span class="bolas">${l.map(n => `<span class="b ${p}">${dd(n)}</span>`).join('')}</span>`;
+  const hoje = new Date(), iso = d => `${d.getFullYear()}-${dd(d.getMonth() + 1)}-${dd(d.getDate())}`;
+  const anosAtras = a => iso(new Date(hoje.getFullYear() - a, hoje.getMonth(), hoje.getDate()));
+
+  const ler = (k, p) => { try { return JSON.parse(localStorage.getItem(k)) ?? p; } catch { return p; } };
+  const gravar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
+  const dez = l => Array.isArray(l) ? [...new Set(l)].filter(n => Number.isInteger(n) && n >= 1 && n <= 60).slice(0, MAX) : [];
+
+  const g0 = ler('mega.estado', {});
+  const e = { periodo: 'tudo', virada: 'todos', de: '', ate: '', ordem: 'mais', k: 2, jOrdem: 'mais', contendo: 0, regra: 'mais', entre: 10, qtd: 6, n: 1, ...g0, sel: dez(g0.sel), fixas: dez(g0.fixas), excluidas: Array.isArray(g0.excluidas) ? g0.excluidas.filter(Number.isInteger) : [] };
+  let jogos = ler('mega.jogos', []); jogos = (Array.isArray(jogos) ? jogos : []).map(j => ({ ...j, d: dez(j?.d) })).filter(j => j.d.length);
+  let modo = '', mostrar = 50, R = S, F = [], desfazer = null, relogio;
+  const salvarEstado = () => gravar('mega.estado', e);
+
+  function avisar(texto, volta) {
+    desfazer = volta || null;
+    $('aviso').innerHTML = `<span>${esc(texto)}</span>${volta ? '<button data-a="desfazer">Desfazer</button>' : ''}`;
+    $('aviso').classList.add('on'); clearTimeout(relogio);
+    relogio = setTimeout(() => $('aviso').classList.remove('on'), volta ? 7000 : 3000);
+  }
+
+  // ---------- filtros ----------
+  function recortar() {
+    const p = e.periodo, de = p === 'datas' ? e.de : p === 'tudo' ? '' : anosAtras(+p);
+    R = M.filtrar(S, { de, ate: p === 'datas' ? e.ate : '', virada: e.virada }, VIRADAS);
+    F = M.frequencias(R);
+    document.querySelectorAll('.data').forEach(x => { x.hidden = p !== 'datas'; });
+    $('recorte').textContent = !R.length ? 'Nenhum sorteio neste filtro.' :
+      `${num(R.length)} ${R.length === 1 ? 'sorteio' : 'sorteios'}, de ${br(R[0][1])} a ${br(R.at(-1)[1])}`;
+  }
+
+  // ---------- volantes ----------
+  const criar = (id, a) => { $(id).innerHTML = F.map(x => `<button data-a="${a}" data-n="${x.n}" aria-pressed="false">${dd(x.n)}</button>`).join(''); return [...$(id).children]; };
+  let bt, bg;
+
+  function montar() {
+    const sel = e.sel, tem = sel.length > 0;
+    const junto = M.comGrupo(R, sel), total = junto.onde.length;
+    const usar = modo || (sel.length > 1 && total < 20 ? 'soma' : 'grupo');
+    const lista = !tem ? F : usar === 'soma' ? M.somaDosPares(R, sel) : junto.parceiros;
+    const v = new Map(lista.map(x => [x.n, x.vezes])), vs = [...v.values()], mi = Math.min(...vs), ma = Math.max(...vs);
+    bt.forEach((b, i) => {
+      const n = i + 1, on = sel.includes(n), q = v.get(n);
+      b.setAttribute('aria-pressed', on); b.innerHTML = `${dd(n)}<small>${on ? '✓' : q}</small>`;
+      b.setAttribute('aria-label', on ? `${n}, escolhida` : `${n}, ${vez(q)}`);
+      b.style.setProperty('--q', on || ma === mi ? 0 : Math.round((q - mi) / (ma - mi) * 100));
+    });
+    $('m-dica').textContent = !tem ? 'O número pequeno mostra quantas vezes cada dezena saiu. Toque para escolher.' :
+      usar === 'soma' ? 'O número pequeno agora soma as vezes que cada dezena saiu com cada uma das escolhidas.' : 'O número pequeno agora mostra quantas vezes cada dezena saiu com as escolhidas.';
+    const o = [...sel].sort((a, b) => a - b), ap = M.apostas(sel.length);
+    $('m-jogo').innerHTML = !tem ? '' : `<div class="painel">${bolas(o)}
+      <p class="nota">${sel.length} de até ${MAX} dezenas. ${ap ? `Aposta de R$ ${num(ap * PRECO)},00.` : `Faltam ${6 - sel.length} para a aposta mínima.`}</p>
+      <div class="acoes"><button class="forte" data-a="salvar" ${ap ? '' : 'disabled'}>Salvar jogo</button><button data-a="voltar">Tirar última</button><button data-a="limpar">Limpar</button></div></div>`;
+    if (!tem) { $('m-analise').innerHTML = ''; return; }
+
+    const ficha = x => `<button data-a="por" data-n="${x.n}" aria-label="Incluir ${x.n}, ${vez(x.vezes)}">${dd(x.n)} <span>${x.vezes}x</span></button>`;
+    const dupla = (l, q) => `<div class="duas"><div><p class="nota">Mais saíram</p><div class="fichas">${M.ordenar(l, 'mais').slice(0, q).map(ficha).join('')}</div></div><div><p class="nota">Menos saíram</p><div class="fichas">${M.ordenar(l, 'menos').slice(0, q).map(ficha).join('')}</div></div></div>`;
+    let h = '';
+    if (sel.length > 1) h += `<div class="painel"><p class="grande">${total ? `Estas ${sel.length} dezenas já saíram juntas ${vez(total)}.` : `Estas ${sel.length} dezenas nunca saíram juntas.`}</p>
+      ${total ? `<details><summary>Ver ${total === 1 ? 'o concurso' : 'os concursos'}</summary>${[...junto.onde].reverse().slice(0, 60).map(linhaSorteio).join('')}</details>` : ''}
+      <h3 style="margin-top:12px">Par a par</h3><div class="fichas">${M.paresDoGrupo(R, sel).map(p => `<span class="par">${p.grupo.map(dd).join(' e ')} <span>${p.vezes}x</span></span>`).join('')}</div></div>`;
+    h += `<div class="painel"><h3>${sel.length > 1 ? 'Com as escolhidas' : `Com a ${dd(sel[0])}`}</h3>
+      ${sel.length > 1 ? `<div class="opcoes" role="group" aria-label="Como contar"><button data-a="modo" data-v="grupo" aria-pressed="${usar === 'grupo'}">Todas juntas</button><button data-a="modo" data-v="soma" aria-pressed="${usar === 'soma'}">Soma dos pares</button></div>` : ''}
+      ${dupla(lista, 10)}<p class="nota" style="margin:10px 0 0">Toque em uma dezena para incluir no jogo.</p></div>`;
+    if (sel.length > 1) h += o.map(n => `<div class="painel"><h3>Só com a ${dd(n)}</h3>${dupla(M.comGrupo(R, [n]).parceiros.filter(x => !sel.includes(x.n)), 5)}</div>`).join('');
+    $('m-analise').innerHTML = h;
+  }
+
+  // ---------- ranking ----------
+  function ranking() {
+    const o = e.ordem, l = o === 'numero' ? F : o === 'atraso' ? [...F].sort((a, b) => b.atraso - a.atraso || a.n - b.n) : M.ordenar(F, o);
+    const c = o === 'atraso' ? 'atraso' : 'vezes', ma = Math.max(1, ...F.map(x => x[c]));
+    $('r-nota').textContent = !R.length ? '' : `Em média, cada dezena saiu ${num(+(R.length / 10).toFixed(1))} vezes neste período. ${e.virada === 'so' ? 'Com tão poucos sorteios, há muitos empates.' : ''}`;
+    $('r-lista').innerHTML = l.map(x => `<li><span class="b">${dd(x.n)}</span><div><div class="barra"><i style="width:${x[c] / ma * 100}%"></i></div><span class="det">${!x.ultimo ? 'Nunca saiu neste período' : x.atraso ? `Última em ${br(x.ultimo[1])}, há ${num(x.atraso)} ${x.atraso === 1 ? 'sorteio' : 'sorteios'}` : `Saiu no último sorteio, ${br(x.ultimo[1])}`}</span></div><b>${num(x.vezes)}<small>${R.length ? (x.vezes / R.length * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) : 0}%</small></b></li>`).join('');
+  }
+
+  // ---------- juntos ----------
+  function juntos() {
+    const ordem = e.k === 2 ? e.jOrdem : 'mais', nome = { 2: ['par', 'pares'], 3: ['trio', 'trios'], 4: ['quadra', 'quadras'] }[e.k];
+    $('j-ordem').disabled = e.k !== 2; $('j-ordem').value = ordem;
+    const n = M.combinacoes(R, e.k, { ordem, contendo: e.contendo });
+    $('j-nota').textContent = e.k === 2 ? 'Toque em um par para abrir no volante.' : `Toque para abrir no volante. A lista de menos vezes só existe para pares: ${e.k === 3 ? 'milhares de trios' : 'a grande maioria das quadras'} nunca saiu.`;
+    $('j-lista').innerHTML = n.map(({ vezes, grupos }) => `<div class="nivel"><h3>${vezes ? vez(vezes) : 'Nunca'} <span class="nota">${num(grupos.length)} ${nome[grupos.length > 1 ? 1 : 0]}</span></h3><div class="fichas">${grupos.slice(0, 40).map(g => `<button data-a="abrir" data-d="${g}">${g.map(dd).join(' ')}</button>`).join('')}</div>${grupos.length > 40 ? `<p class="nota">e mais ${num(grupos.length - 40)} com a mesma quantidade</p>` : ''}</div>`).join('') || '<p>Nenhum grupo neste filtro.</p>';
+  }
+
+  // ---------- gerar ----------
+  const textoRegra = () => ({ mais: `${e.entre} mais sorteadas`, menos: `${e.entre} menos sorteadas`, mistura: `metade das ${e.entre} mais, metade das ${e.entre} menos`, juntas: `${e.entre} que mais saem com ${e.fixas.map(dd).join(', ')}`, atraso: `${e.entre} mais atrasadas`, todas: 'todas as dezenas' })[e.regra] +
+    (e.virada === 'so' ? ', só Virada' : e.virada === 'sem' ? ', sem Virada' : '') + ({ tudo: '', datas: ', datas escolhidas', 10: ', últimos 10 anos', 5: ', últimos 5 anos', 1: ', último ano' })[e.periodo];
+  function gerador() {
+    $('g-entre-l').hidden = e.regra === 'todas';
+    bg.forEach((b, i) => { const n = i + 1, f = e.fixas.includes(n), x = e.excluidas.includes(n); b.setAttribute('aria-pressed', f); b.classList.toggle('fora', x); b.setAttribute('aria-label', `${n}${f ? ', fixa' : x ? ', excluída' : ''}`); });
+    $('g-marcas').textContent = [e.fixas.length && `${e.fixas.length} fixa${e.fixas.length > 1 ? 's' : ''}`, e.excluidas.length && `${e.excluidas.length} excluída${e.excluidas.length > 1 ? 's' : ''}`].filter(Boolean).map(t => `(${t})`).join(' ');
+    let t = '';
+    try {
+      const c = M.candidatas(R, e), f = l => [...l].sort((a, b) => a - b).map(dd).join(' ');
+      if (e.regra !== 'todas') t = (c.length === 2 ? `Mais: ${f(c[0])}. Menos: ${f(c[1])}.` : `Entram no sorteio: ${f(c[0])}.`) + (c.some(l => l.length > e.entre) ? ' Inclui as empatadas com a última.' : '');
+    } catch (x) { t = x.message; }
+    $('g-pool').textContent = t;
+  }
+  function gerarAgora() {
+    try {
+      const feitos = [], ja = new Set();
+      for (let t = 0; feitos.length < e.n && t < 400; t++) { const j = M.gerar(R, e), c = j.join(); if (!ja.has(c)) { ja.add(c); feitos.push(j); } }
+      const o = `Gerado: ${textoRegra()}`; [...feitos].reverse().forEach(j => guardar(j, o));
+      $('g-saida').innerHTML = feitos.map(j => `<div class="item">${bolas(j)}<div class="acoes"><button data-a="abrir" data-d="${j}">Ver no volante</button><button data-a="copiar" data-d="${j}">Copiar</button></div></div>`).join('') +
+        `<p class="nota">${feitos.length < e.n ? `Só foi possível formar ${feitos.length} jogo(s) diferente(s). ` : ''}Total: R$ ${num(feitos.length * M.apostas(e.qtd) * PRECO)},00. Já estão em Jogos.</p>`;
+    } catch (x) { $('g-saida').innerHTML = `<p class="painel">${esc(x.message)}</p>`; }
+  }
+
+  // ---------- jogos guardados ----------
+  function guardar(d, origem) {
+    jogos.unshift({ d: [...d].sort((a, b) => a - b), quando: Date.now(), origem }); jogos = jogos.slice(0, 50);
+    if (!gravar('mega.jogos', jogos)) avisar('Este navegador não deixou guardar o jogo.');
+  }
+  function listaJogos() {
+    $('h-lista').innerHTML = !jogos.length ? '<div class="painel"><p>Nenhum jogo ainda. Monte um no volante ou use o gerador.</p><div class="acoes"><button data-a="ir" data-v="montar">Montar</button><button data-a="ir" data-v="gerar">Gerar</button></div></div>' :
+      jogos.map((j, i) => `<div class="item">${bolas(j.d)}<p class="nota">${esc(new Date(j.quando).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }))}. ${esc(j.origem || '')}</p><div class="acoes" style="margin:0"><button data-a="abrir" data-d="${j.d}">Ver no volante</button><button data-a="copiar" data-d="${j.d}">Copiar</button><button data-a="apagar" data-i="${i}">Apagar</button></div></div>`).join('') + '<div class="acoes"><button data-a="copiar-todos">Copiar todos</button><button data-a="apagar-todos">Apagar todos</button></div>';
+  }
+
+  // ---------- sorteios ----------
+  const linhaSorteio = ([c, d, ds]) => `<div class="sorteio"><span><strong>${c}</strong> <span class="det" style="display:inline">${br(d)}</span> ${V.has(c) ? '<span class="selo">Virada</span>' : ''}</span>${bolas(ds, 'p')}</div>`;
+  function sorteios() {
+    const q = $('c-busca').value.replace(/\D/g, ''), l = [...R].reverse().filter(s => !q || String(s[0]).startsWith(q)).sort((a, b) => q ? (b[0] == q) - (a[0] == q) : 0);
+    $('c-lista').innerHTML = (l.slice(0, mostrar).map(linhaSorteio).join('') || '<p>Nenhum sorteio encontrado neste filtro.</p>') + (l.length > mostrar ? `<div class="acoes"><button data-a="mais">Mostrar mais (${num(l.length - mostrar)})</button></div>` : '');
+  }
+
+  // ---------- navegação ----------
+  const TELAS = { montar, ranking, juntos, gerar: gerador, jogos: listaJogos, sorteios };
+  const atual = () => { const h = location.hash.slice(1); return TELAS[h] ? h : 'montar'; };
+  function desenhar() {
+    const t = atual();
+    for (const k in TELAS) $('s-' + k).hidden = k !== t;
+    document.querySelectorAll('nav a').forEach(a => a.hash === '#' + t ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+    document.querySelectorAll('#r-ordem button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === e.ordem));
+    document.querySelectorAll('#j-k button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === e.k));
+    TELAS[t]();
+  }
+  const ir = t => { if (atual() === t) desenhar(); else location.hash = t; };
+  function topo() { const n = document.querySelector('nav'), y = n.previousElementSibling.offsetHeight; if (scrollY > y) scrollTo(0, y); }
+  addEventListener('hashchange', () => { desenhar(); topo(); });
+
+  function trocar(d) { const antes = e.sel; e.sel = d; modo = ''; salvarEstado(); return antes; }
+  async function copiar(t) { try { await navigator.clipboard.writeText(t); avisar('Copiado.'); } catch { avisar(t); } }
+  const txt = d => d.map(dd).join(' ');
+
+  const A = {
+    por(b) { const n = +b.dataset.n; if (e.sel.includes(n)) e.sel = e.sel.filter(x => x !== n); else if (e.sel.length >= MAX) return avisar(`O jogo vai até ${MAX} dezenas.`); else e.sel = [...e.sel, n]; modo = ''; salvarEstado(); montar(); },
+    voltar() { e.sel = e.sel.slice(0, -1); salvarEstado(); montar(); },
+    limpar() { const a = trocar([]); montar(); avisar('Jogo limpo.', () => { trocar(a); ir('montar'); }); },
+    salvar() { guardar(e.sel, 'Montado no volante'); avisar('Jogo salvo em Jogos.'); },
+    modo(b) { modo = b.dataset.v; montar(); },
+    abrir(b) { const a = trocar(b.dataset.d.split(',').map(Number)); ir('montar'); if (a.length && a.join() !== e.sel.join()) avisar('Volante trocado.', () => { trocar(a); ir('montar'); }); },
+    copiar: b => copiar(txt(b.dataset.d.split(','))),
+    'copiar-todos': () => copiar(jogos.map(j => txt(j.d)).join('\n')),
+    apagar(b) { const a = jogos; jogos = jogos.filter((_, i) => i !== +b.dataset.i); gravar('mega.jogos', jogos); listaJogos(); avisar('Jogo apagado.', () => { jogos = a; gravar('mega.jogos', jogos); desenhar(); }); },
+    'apagar-todos'() { const a = jogos; jogos = []; gravar('mega.jogos', jogos); listaJogos(); avisar('Jogos apagados.', () => { jogos = a; gravar('mega.jogos', jogos); desenhar(); }); },
+    marca(b) { const n = +b.dataset.n; if (e.fixas.includes(n)) { e.fixas = e.fixas.filter(x => x !== n); e.excluidas = [...e.excluidas, n]; } else if (e.excluidas.includes(n)) e.excluidas = e.excluidas.filter(x => x !== n); else if (e.fixas.length < MAX) e.fixas = [...e.fixas, n]; else e.excluidas = [...e.excluidas, n]; salvarEstado(); gerador(); },
+    ir: b => ir(b.dataset.v),
+    mais() { mostrar += 100; sorteios(); },
+    desfazer() { const f = desfazer; $('aviso').classList.remove('on'); f?.(); }
+  };
+  document.addEventListener('click', ev => { const b = ev.target.closest('[data-a]'); if (b) A[b.dataset.a]?.(b); });
+
+  // ---------- controles ----------
+  $('j-contendo').innerHTML = '<option value="0">Qualquer</option>' + Array.from({ length: 60 }, (_, i) => `<option value="${i + 1}">${dd(i + 1)}</option>`).join('');
+  const liga = (id, campo, n, filtro) => { const x = $(id); x.value = e[campo]; if (x.tagName === 'SELECT' && x.selectedIndex < 0) { x.selectedIndex = 0; e[campo] = n ? +x.value : x.value; } x.addEventListener('change', () => { e[campo] = n ? +x.value : x.value; salvarEstado(); if (filtro) { mostrar = 50; recortar(); } desenhar(); }); };
+  for (const [id, c] of [['f-periodo', 'periodo'], ['f-virada', 'virada'], ['f-de', 'de'], ['f-ate', 'ate']]) liga(id, c, false, true);
+  liga('j-ordem', 'jOrdem'); liga('j-contendo', 'contendo', true); liga('g-regra', 'regra'); liga('g-entre', 'entre', true); liga('g-qtd', 'qtd', true); liga('g-n', 'n', true);
+  $('r-ordem').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) { e.ordem = b.dataset.v; salvarEstado(); desenhar(); } });
+  $('j-k').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) { e.k = +b.dataset.v; salvarEstado(); desenhar(); } });
+  $('g-ir').addEventListener('click', gerarAgora);
+  $('c-busca').addEventListener('input', () => { mostrar = 50; sorteios(); });
+
+  const [uc, ud] = S.at(-1), dias = Math.floor((new Date(iso(hoje)) - new Date(ud)) / 864e5);
+  $('base').textContent = `Atualizado até o concurso ${uc}, de ${br(ud)}${dias > 20 ? `. Sem sorteio novo há ${dias} dias, confira a atualização.` : ''}`;
+  $('base').classList.toggle('velho', dias > 20);
+  recortar(); bt = criar('volante', 'por'); bg = criar('g-volante', 'marca'); desenhar();
+}

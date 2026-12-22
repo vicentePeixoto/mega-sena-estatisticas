@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Mega-Sena em números</title>
+<meta name="claude:search" content="Estatísticas de todos os sorteios da Mega-Sena, com a Mega da Virada marcada. Mostra as dezenas mais e menos sorteadas e as que mais saíram juntas, e permite montar ou gerar jogos de 6 a 10 dezenas em um volante verde.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="src/estilo.css">
+</head>
+<body>
+<header class="faixa">
+  <h1>Mega-Sena em números</h1>
+  <p id="base"></p>
+  <div class="filtros">
+    <label>Período
+      <select id="f-periodo">
+        <option value="tudo">Desde 1996</option><option value="10">Últimos 10 anos</option>
+        <option value="5">Últimos 5 anos</option><option value="1">Último ano</option><option value="datas">Escolher datas</option>
+      </select></label>
+    <label>Mega da Virada
+      <select id="f-virada"><option value="todos">Incluir</option><option value="sem">Sem a Virada</option><option value="so">Só a Virada</option></select></label>
+    <label class="data" hidden>De <input type="date" id="f-de" min="1996-03-11"></label>
+    <label class="data" hidden>Até <input type="date" id="f-ate" min="1996-03-11"></label>
+  </div>
+  <p id="recorte" role="status"></p>
+</header>
+<nav aria-label="Seções">
+  <a href="#montar">Montar</a><a href="#ranking">Ranking</a><a href="#juntos">Juntos</a><a href="#gerar">Gerar</a><a href="#jogos">Jogos</a><a href="#sorteios">Sorteios</a>
+</nav>
+<main>
+  <section id="s-montar">
+    <h2>Monte seu jogo</h2>
+    <p id="m-dica" class="nota"></p>
+    <div id="volante" class="volante" role="group" aria-label="Volante de 1 a 60"></div>
+    <div id="m-jogo"></div>
+    <div id="m-analise"></div>
+  </section>
+  <section id="s-ranking" hidden>
+    <h2>Ranking das dezenas</h2>
+    <div class="opcoes" id="r-ordem" role="group" aria-label="Ordenar por">
+      <button data-v="mais">Mais sorteadas</button><button data-v="menos">Menos sorteadas</button><button data-v="atraso">Mais atrasadas</button><button data-v="numero">Por número</button>
+    </div>
+    <p class="nota" id="r-nota"></p>
+    <ol id="r-lista"></ol>
+  </section>
+  <section id="s-juntos" hidden>
+    <h2>Dezenas que saíram juntas</h2>
+    <div class="opcoes" id="j-k" role="group" aria-label="Tamanho do grupo"><button data-v="2">Pares</button><button data-v="3">Trios</button><button data-v="4">Quadras</button></div>
+    <div class="linha">
+      <label>Ordem <select id="j-ordem"><option value="mais">Mais vezes</option><option value="menos">Menos vezes</option></select></label>
+      <label>Com a dezena <select id="j-contendo"></select></label>
+    </div>
+    <p class="nota" id="j-nota"></p>
+    <div id="j-lista"></div>
+  </section>
+  <section id="s-gerar" hidden>
+    <h2>Gerar jogos</h2>
+    <p class="alerta">Os sorteios são independentes. As estatísticas mostram o passado e não aumentam a chance de ganhar.</p>
+    <div class="linha">
+      <label class="larga">Sortear entre
+        <select id="g-regra">
+          <option value="mais">As mais sorteadas</option><option value="menos">As menos sorteadas</option><option value="mistura">Metade mais, metade menos</option>
+          <option value="juntas">As que mais saem com as fixas</option><option value="atraso">As mais atrasadas</option><option value="todas">Todas as dezenas</option>
+        </select></label>
+      <label id="g-entre-l">Quantas entram <select id="g-entre"><option>10</option><option>15</option><option>20</option><option>30</option></select></label>
+      <label>Dezenas por jogo <select id="g-qtd"><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select></label>
+      <label>Quantos jogos <select id="g-n"><option>1</option><option>2</option><option>3</option><option>5</option><option>10</option></select></label>
+    </div>
+    <details id="g-det"><summary>Fixar ou excluir dezenas <span id="g-marcas"></span></summary>
+      <p class="nota">Toque uma vez para fixar, duas para excluir e três para desmarcar.</p>
+      <div id="g-volante" class="volante mini" role="group" aria-label="Fixar ou excluir dezenas"></div>
+    </details>
+    <p class="nota" id="g-pool"></p>
+    <button class="forte" id="g-ir">Gerar</button>
+    <div id="g-saida" aria-live="polite"></div>
+  </section>
+  <section id="s-jogos" hidden>
+    <h2>Últimos jogos</h2>
+    <p class="nota">Ficam guardados só neste navegador, até 50 jogos.</p>
+    <div id="h-lista"></div>
+  </section>
+  <section id="s-sorteios" hidden>
+    <h2>Sorteios</h2>
+    <label class="busca">Concurso <input id="c-busca" inputmode="numeric" placeholder="Ex.: 2955" autocomplete="off"></label>
+    <div id="c-lista"></div>
+  </section>
+</main>
+<footer>
+  <p><strong>Os sorteios são independentes. As estatísticas mostram o passado e não aumentam a chance de ganhar.</strong></p>
+  <p>Resultados das Loterias Caixa, obtidos via <a href="https://valorfinal.com.br/dados/loteria-megasena">ValorFinal</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.pt-br">CC BY 4.0</a>). Site independente, sem vínculo com a Caixa.</p>
+</footer>
+<div id="aviso" role="status"></div>
+<script src="data/sorteios.js"></script>
+<script src="data/viradas.js"></script>
+<script src="src/motor.js"></script>
+<script src="src/app.js"></script>
+</body>
+</html>
