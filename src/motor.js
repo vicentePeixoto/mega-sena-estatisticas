@@ -49,6 +49,13 @@
     return { onde, parceiros: frequencias(onde).filter(x => !grupo.includes(x.n)).map(({ n, vezes }) => ({ n, vezes })) };
   }
 
+  // Sorteios em que o jogo faria sena, quina ou quadra. Cada sorteio conta uma vez, pelo maior acerto.
+  function acertos(sorteios, jogo) {
+    const j = new Set(jogo), r = { sena: [], quina: [], quadra: [] }, nome = { 6: 'sena', 5: 'quina', 4: 'quadra' };
+    for (const s of sorteios) r[nome[s[2].filter(n => j.has(n)).length]]?.push(s);
+    return r;
+  }
+
   // Soma dos pares de cada dezena com as do grupo. Útil quando o grupo inteiro quase nunca saiu.
   function somaDosPares(sorteios, grupo) {
     const soma = Array(61).fill(0);
@@ -117,5 +124,5 @@
 
   function apostas(q) { let r = 1; for (let i = 0; i < 6; i++) r = r * (q - i) / (i + 1); return q < 6 ? 0 : Math.round(r); }
 
-  raiz.Motor = { filtrar, frequencias, combinacoes, comGrupo, somaDosPares, paresDoGrupo, ordenar, primeiras, candidatas, gerar, apostas };
+  raiz.Motor = { filtrar, frequencias, combinacoes, comGrupo, acertos, somaDosPares, paresDoGrupo, ordenar, primeiras, candidatas, gerar, apostas };
 })(globalThis);

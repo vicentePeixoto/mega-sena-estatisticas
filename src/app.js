@@ -61,7 +61,7 @@
 
     const ficha = x => `<button data-a="por" data-n="${x.n}" aria-label="Incluir ${x.n}, ${vez(x.vezes)}">${dd(x.n)} <span>${x.vezes}x</span></button>`;
     const dupla = (l, q) => `<div class="duas"><div><p class="nota">Mais saíram</p><div class="fichas">${M.ordenar(l, 'mais').slice(0, q).map(ficha).join('')}</div></div><div><p class="nota">Menos saíram</p><div class="fichas">${M.ordenar(l, 'menos').slice(0, q).map(ficha).join('')}</div></div></div>`;
-    let h = '';
+    let h = ap && R.length ? painelAcertos(o) : '';
     if (sel.length > 1) h += `<div class="painel"><p class="grande">${total ? `Estas ${sel.length} dezenas já saíram juntas ${vez(total)}.` : `Estas ${sel.length} dezenas nunca saíram juntas.`}</p>
       ${total ? `<details><summary>Ver ${total === 1 ? 'o concurso' : 'os concursos'}</summary>${[...junto.onde].reverse().slice(0, 60).map(linhaSorteio).join('')}</details>` : ''}
       <h3 style="margin-top:12px">Par a par</h3><div class="fichas">${M.paresDoGrupo(R, sel).map(p => `<span class="par">${p.grupo.map(dd).join(' e ')} <span>${p.vezes}x</span></span>`).join('')}</div></div>`;
@@ -70,6 +70,17 @@
       ${dupla(lista, 10)}<p class="nota" style="margin:10px 0 0">Toque em uma dezena para incluir no jogo.</p></div>`;
     if (sel.length > 1) h += o.map(n => `<div class="painel"><h3>Só com a ${dd(n)}</h3>${dupla(M.comGrupo(R, [n]).parceiros.filter(x => !sel.includes(x.n)), 5)}</div>`).join('');
     $('m-analise').innerHTML = h;
+  }
+
+  // Quantas vezes o jogo completo teria sido premiado nos sorteios do filtro.
+  function painelAcertos(jogo) {
+    const a = M.acertos(R, jogo), pct = q => (q / R.length * 100).toLocaleString('pt-BR', { maximumFractionDigits: 2 });
+    const l = [['Sena', '6 acertos', a.sena], ['Quina', '5 acertos', a.quina], ['Quadra', '4 acertos', a.quadra]];
+    const todos = [...a.sena, ...a.quina, ...a.quadra].sort((x, y) => y[0] - x[0]), j = new Set(jogo);
+    return `<div class="painel" id="m-acertos"><h3>Se você tivesse jogado sempre</h3>
+      <p class="nota">Resultado deste jogo em ${R.length === 1 ? '1 sorteio' : `${num(R.length)} sorteios`} do período escolhido.</p>
+      <ul class="acertos">${l.map(([n, d, s]) => `<li><span><strong>${n}</strong><small>${d}</small></span><b>${vez(s.length)}<small>${pct(s.length)}%</small></b></li>`).join('')}</ul>
+      ${todos.length ? `<details><summary>Ver ${todos.length === 1 ? 'o concurso premiado' : `os ${num(todos.length)} concursos premiados`}</summary>${todos.map(s => linhaSorteio(s, j)).join('')}</details>` : ''}</div>`;
   }
 
   // ---------- ranking ----------
@@ -124,7 +135,7 @@
   }
 
   // ---------- sorteios ----------
-  const linhaSorteio = ([c, d, ds]) => `<div class="sorteio"><span><strong>${c}</strong> <span class="det" style="display:inline">${br(d)}</span> ${V.has(c) ? '<span class="selo">Virada</span>' : ''}</span>${bolas(ds, 'p')}</div>`;
+  const linhaSorteio = ([c, d, ds], certas) => `<div class="sorteio"><span><strong>${c}</strong> <span class="det" style="display:inline">${br(d)}</span> ${V.has(c) ? '<span class="selo">Virada</span>' : ''}</span>${certas instanceof Set ? `<span class="bolas">${ds.map(n => `<span class="b p${certas.has(n) ? '' : ' errou'}">${dd(n)}</span>`).join('')}</span>` : bolas(ds, 'p')}</div>`;
   function sorteios() {
     const q = $('c-busca').value.replace(/\D/g, ''), l = [...R].reverse().filter(s => !q || String(s[0]).startsWith(q)).sort((a, b) => q ? (b[0] == q) - (a[0] == q) : 0);
     $('c-lista').innerHTML = (l.slice(0, mostrar).map(linhaSorteio).join('') || '<p>Nenhum sorteio encontrado neste filtro.</p>') + (l.length > mostrar ? `<div class="acoes"><button data-a="mais">Mostrar mais (${num(l.length - mostrar)})</button></div>` : '');
