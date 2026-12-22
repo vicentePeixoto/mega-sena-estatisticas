@@ -86,7 +86,7 @@
     $('j-ordem').disabled = e.k !== 2; $('j-ordem').value = ordem;
     const n = M.combinacoes(R, e.k, { ordem, contendo: e.contendo });
     $('j-nota').textContent = e.k === 2 ? 'Toque em um par para abrir no volante.' : `Toque para abrir no volante. A lista de menos vezes só existe para pares: ${e.k === 3 ? 'milhares de trios' : 'a grande maioria das quadras'} nunca saiu.`;
-    $('j-lista').innerHTML = n.map(({ vezes, grupos }) => `<div class="nivel"><h3>${vezes ? vez(vezes) : 'Nunca'} <span class="nota">${num(grupos.length)} ${nome[grupos.length > 1 ? 1 : 0]}</span></h3><div class="fichas">${grupos.slice(0, 40).map(g => `<button data-a="abrir" data-d="${g}">${g.map(dd).join(' ')}</button>`).join('')}</div>${grupos.length > 40 ? `<p class="nota">e mais ${num(grupos.length - 40)} com a mesma quantidade</p>` : ''}</div>`).join('') || '<p>Nenhum grupo neste filtro.</p>';
+    $('j-lista').innerHTML = n.map(({ vezes, grupos }) => `<div class="nivel"><h3>${vezes ? vez(vezes) : 'Nunca'} <span class="nota">${num(grupos.length)} ${nome[grupos.length > 1 ? 1 : 0]}</span></h3><div class="fichas">${grupos.slice(0, 40).map(g => `<button class="grupo" data-a="abrir" data-d="${g}" aria-label="${g.map(dd).join(', ')}, abrir no volante">${g.map(n => `<span class="b c">${dd(n)}</span>`).join('')}</button>`).join('')}</div>${grupos.length > 40 ? `<p class="nota">e mais ${num(grupos.length - 40)} com a mesma quantidade</p>` : ''}</div>`).join('') || '<p>Nenhum grupo neste filtro.</p>';
   }
 
   // ---------- gerar ----------
