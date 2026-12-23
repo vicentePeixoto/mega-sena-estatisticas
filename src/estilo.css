@@ -1,9 +1,9 @@
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1712);--ink:light-dark(#10231b,#e9f3ed);--sub:light-dark(#4d6358,#a3b9ae);--campo:light-dark(#e4f4ea,#12261d);--linha:light-dark(#c4ddcf,#264438);--verde:light-dark(#0b6b45,#56c794);--faixa:#0a4d34;--calor:light-dark(#72c79a,#27835a);--frio:light-dark(#fff,#12261d);--bola:#ffd21f}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1712);--ink:light-dark(#10231b,#e9f3ed);--sub:light-dark(#4d6358,#a3b9ae);--campo:light-dark(#e4f4ea,#12261d);--linha:light-dark(#c4ddcf,#264438);--verde:light-dark(#17704d,#56c794);--faixa:#17704d;--calor:light-dark(#72c79a,#27835a);--frio:light-dark(#fff,#12261d);--bola:#ffd21f}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-/* Cada loteria tem a sua cor, para não confundir uma tela com a outra. */
-:root[data-loteria=lotofacil]{--campo:light-dark(#f8e8f6,#25142a);--linha:light-dark(#e3c6df,#4a2b50);--verde:light-dark(#8a1580,#e08ad8);--faixa:#6d1066;--calor:light-dark(#dc93d3,#8b3a86)}
-:root[data-loteria=quina]{--campo:light-dark(#e8ebfa,#151b33);--linha:light-dark(#c8cfec,#2d3861);--verde:light-dark(#2b3aa0,#9aa8f5);--faixa:#1f2a78;--calor:light-dark(#98a5ea,#4353b5)}
-:root[data-loteria=duplasena]{--campo:light-dark(#fbe9ea,#2b1518);--linha:light-dark(#ecc8cb,#56292e);--verde:light-dark(#a01c2a,#f2939c);--faixa:#7c1420;--calor:light-dark(#ee9ca3,#a03a45)}
+/* Cores usadas pela Caixa em cada loteria. A da Mega-Sena (#209869) foi escurecida para o texto branco ficar legível. */
+:root[data-loteria=lotofacil]{--campo:light-dark(#f8e8f6,#25142a);--linha:light-dark(#e3c6df,#4a2b50);--verde:light-dark(#930089,#e08ad8);--faixa:#930089;--calor:light-dark(#dc93d3,#8b3a86)}
+:root[data-loteria=quina]{--campo:light-dark(#e8ebfa,#151b33);--linha:light-dark(#c8cfec,#2d3861);--verde:light-dark(#260085,#9aa8f5);--faixa:#260085;--calor:light-dark(#98a5ea,#4353b5)}
+:root[data-loteria=duplasena]{--campo:light-dark(#fbe9ea,#2b1518);--linha:light-dark(#ecc8cb,#56292e);--verde:light-dark(#a61324,#f2939c);--faixa:#a61324;--calor:light-dark(#ee9ca3,#a03a45)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
@@ -50,7 +50,7 @@ main{padding-block:22px 36px;min-height:60vh}
 .fichas{display:flex;flex-wrap:wrap;gap:6px}
 .fichas button{padding:0 10px;display:flex;align-items:center;gap:6px;font-weight:800}
 .fichas span{font-weight:600;color:var(--sub);font-size:14px}
-.fichas .grupo{padding:5px 7px;gap:5px;border-radius:24px}
+.fichas .grupo{flex-wrap:wrap;padding:5px 7px;gap:5px;border-radius:24px}
 .fichas .b.c{width:34px;height:34px;font-size:16px;font-weight:700;color:var(--ink);background:light-dark(#eef0ef,#2b3b34)}
 .par{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid var(--linha);border-radius:8px;background:var(--bg);font-weight:700}
 .par span{font-weight:600;color:var(--sub)}
@@ -75,6 +75,6 @@ details{margin-top:14px}summary{min-height:44px;padding:9px 0;font-weight:700;cu
 footer{background:var(--faixa);color:#ffffffe6;padding-block:24px 32px;font-size:15px}footer p+p{margin-top:8px}footer a{color:#fff}
 #aviso{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:6px 8px 6px 16px;border-radius:10px;font-weight:600;display:none;align-items:center;gap:10px;min-height:48px;width:max-content;max-width:calc(100% - 32px);z-index:9}
 #aviso.on{display:flex}#aviso button{background:none;border:0;color:inherit;text-decoration:underline;min-height:36px}
-@media(min-width:700px){.loterias{grid-template-columns:repeat(4,minmax(0,1fr))}.larga{grid-column:auto}.filtros,#s-gerar .linha{grid-template-columns:repeat(4,minmax(0,1fr))}.volante{gap:6px;padding:12px}.volante button{font-size:20px;min-height:56px}}
+@media(min-width:700px){#l-tam{grid-column:1/-1}.loterias{grid-template-columns:repeat(4,minmax(0,1fr))}.larga{grid-column:auto}.filtros,#s-gerar .linha{grid-template-columns:repeat(4,minmax(0,1fr))}.volante{gap:6px;padding:12px}.volante button{font-size:20px;min-height:56px}}
 @media(max-width:380px){.volante{gap:3px;padding:5px}.volante button{font-size:15px}.b{width:34px;height:34px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

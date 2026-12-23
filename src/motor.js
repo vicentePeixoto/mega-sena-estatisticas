@@ -26,34 +26,43 @@
     return r;
   }
 
-  // Chama usar(código) para cada grupo de k dezenas da lista. O código guarda o grupo em base total + 1.
-  const B = total + 1;
-  function combinar(lista, k, usar, ini = 0, cod = 0) {
+  // Cada grupo de k dezenas tem um código único, de 0 a conta(total, k) - 1. Código maior = grupo que vem antes na ordem crescente.
+  // Assim as contagens cabem em uma lista simples, mesmo com os milhões de grupos da Lotofácil.
+  const BIN = Array.from({ length: total + 1 }, (_, n) => Array.from({ length: sorteadas + 1 }, (_, k) => conta(n, k)));
+  function combinar(lista, k, usar, ini = 0, cod = 0) { // chama usar(código) para cada grupo de k dezenas da lista (em ordem crescente)
     if (!k) return usar(cod);
-    for (let i = ini; i <= lista.length - k; i++) combinar(lista, k - 1, usar, i + 1, cod * B + lista[i]);
+    if (k === 1) { for (let i = ini; i < lista.length; i++) usar(cod + total - lista[i]); return; } // atalho: BIN[x][1] = x
+    for (let i = ini; i <= lista.length - k; i++) combinar(lista, k - 1, usar, i + 1, cod + BIN[total - lista[i]][k]);
   }
-  const abrir = (cod, k) => { const g = Array(k); for (let i = k - 1; i >= 0; i--) { g[i] = cod % B; cod = Math.floor(cod / B); } return g; };
+  function abrir(cod, k) {
+    const g = [];
+    for (let x = total - 1; k; k--) { while (BIN[x][k] > cod) x--; cod -= BIN[x][k]; g.push(total - x); }
+    return g;
+  }
 
-  // A lista de "menos vezes" inclui os grupos que nunca saíram, então só existe quando há poucos grupos possíveis.
-  const temMenos = k => conta(total, k) <= 15000;
+  // "Menos vezes" inclui os grupos que nunca saíram: só vale quando eles não são a regra.
+  const temMenos = k => conta(sorteadas, k) / conta(total, k) >= 0.003;
 
-  // Grupos de k dezenas separados por quantidade de vezes: [{vezes, grupos}]. Empates ficam no mesmo nível.
-  function combinacoes(sorteios, k, { ordem = 'mais', contendo = 0, niveis = 6 } = {}) {
-    const vezesDe = new Map(), porVezes = new Map();
-    if (B ** k <= 2e6) {
-      const v = new Uint32Array(B ** k);
-      for (const s of sorteios) combinar(s[2], k, c => { v[c]++; });
-      if (ordem === 'menos' && temMenos(k)) combinar(TODAS, k, c => vezesDe.set(c, v[c]));
-      else v.forEach((q, c) => { if (q) vezesDe.set(c, q); });
-    } else for (const s of sorteios) combinar(s[2], k, c => vezesDe.set(c, (vezesDe.get(c) || 0) + 1));
-    for (const [c, vezes] of [...vezesDe].sort((a, b) => a[0] - b[0])) {
-      const g = abrir(c, k);
-      if (contendo && !g.includes(contendo)) continue;
-      if (!porVezes.has(vezes)) porVezes.set(vezes, []);
-      porVezes.get(vezes).push(g);
-    }
-    return [...porVezes].sort((a, b) => ordem === 'mais' ? b[0] - a[0] : a[0] - b[0])
-      .slice(0, niveis).map(([vezes, grupos]) => ({ vezes, grupos }));
+  // Grupos de k dezenas separados por quantidade de vezes: [{vezes, qtd, grupos}]. Empates ficam no mesmo nível.
+  // qtd = grupos no nível; grupos = só os primeiros, até o limite.
+  function combinacoes(sorteios, k, { ordem = 'mais', contendo = 0, niveis = 6, limite = 40 } = {}) {
+    // Com uma dezena obrigatória, conta os grupos das outras nos sorteios em que ela saiu.
+    const t = contendo ? k - 1 : k, menos = ordem === 'menos' && temMenos(k), sem = l => contendo ? l.filter(n => n !== contendo) : l;
+    const usados = contendo ? sorteios.filter(s => s[2].includes(contendo)) : sorteios;
+    const possiveis = conta(total, t), emLista = menos || (possiveis <= 6e6 && usados.length * conta(sorteadas, t) > 5e4);
+    const v = emLista ? new Uint16Array(possiveis) : new Map();
+    const somar = emLista ? c => { v[c]++; } : c => { v.set(c, (v.get(c) || 0) + 1); };
+    for (const s of usados) combinar(sem(s[2]), t, somar);
+    const cada = f => { // do primeiro grupo ao último, em ordem crescente de dezenas
+      if (menos) combinar(sem(TODAS), t, c => f(c, v[c]));
+      else if (emLista) { for (let c = possiveis - 1; c >= 0; c--) if (v[c]) f(c, v[c]); }
+      else for (const [c, q] of [...v].sort((a, b) => b[0] - a[0])) f(c, q);
+    };
+    const qtd = new Map(); cada((c, q) => qtd.set(q, (qtd.get(q) || 0) + 1));
+    const r = [...qtd].sort((a, b) => ordem === 'mais' ? b[0] - a[0] : a[0] - b[0]).slice(0, niveis).map(([vezes, n]) => ({ vezes, qtd: n, grupos: [] }));
+    const nivel = new Map(r.map(x => [x.vezes, x.grupos]));
+    cada((c, q) => { const g = nivel.get(q); if (g && g.length < limite) g.push(contendo ? [...abrir(c, t), contendo].sort((a, b) => a - b) : abrir(c, t)); });
+    return r;
   }
 
   // Sorteios em que o grupo inteiro saiu, e quantas vezes cada outra dezena veio junto.

@@ -6,7 +6,7 @@
 <meta name="claude:search" content="Estatísticas de todos os sorteios da Mega-Sena, Lotofácil, Quina e Dupla Sena. Mostra as dezenas mais e menos sorteadas e as que mais saíram juntas, e permite montar ou gerar jogos em um volante.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700;800&display=swap">
-<link rel="stylesheet" href="src/estilo.css?v=d609f609c8">
+<link rel="stylesheet" href="src/estilo.css?v=70172a9720">
 </head>
 <body>
 <header class="faixa">
@@ -51,8 +51,9 @@
   </section>
   <section id="s-juntos" hidden>
     <h2>Dezenas que saíram juntas</h2>
-    <div class="opcoes" id="j-k" role="group" aria-label="Tamanho do grupo"><button data-v="2">Pares</button><button data-v="3">Trios</button><button data-v="4">Quadras</button></div>
+    <div class="opcoes" id="j-k" role="group" aria-label="Tamanho do grupo"></div>
     <div class="linha">
+      <label class="larga" id="l-tam" hidden>Quantas dezenas juntas <select id="j-tam"></select></label>
       <label>Ordem <select id="j-ordem"><option value="mais">Mais vezes</option><option value="menos">Menos vezes</option></select></label>
       <label>Com a dezena <select id="j-contendo"></select></label>
     </div>
@@ -106,7 +107,7 @@
 </script>
 <script src="data/viradas.js?v=0393d353b0"></script>
 <script src="src/loterias.js?v=5e582d9ae2"></script>
-<script src="src/motor.js?v=a83ddbe7c0"></script>
-<script src="src/app.js?v=fdafc005f3"></script>
+<script src="src/motor.js?v=e0cc6e39f9"></script>
+<script src="src/app.js?v=a9e12828d1"></script>
 </body>
 </html>

@@ -16,6 +16,7 @@
 
   const g0 = ler(L.id + '.estado', {});
   const e = { periodo: 'tudo', virada: 'todos', sorteio: 0, de: '', ate: '', ordem: 'mais', k: 2, jOrdem: 'mais', contendo: 0, regra: 'mais', entre: L.entre[0], qtd: MIN, n: 1, ...g0, sel: dez(g0.sel), fixas: dez(g0.fixas), excluidas: Array.isArray(g0.excluidas) ? g0.excluidas.filter(n => Number.isInteger(n) && n >= 1 && n <= L.total) : [] };
+  if (!Number.isInteger(e.k) || e.k < 2 || e.k > MIN) e.k = 2;
   let jogos = ler(L.id + '.jogos', []); jogos = (Array.isArray(jogos) ? jogos : []).map(j => ({ ...j, d: dez(j?.d) })).filter(j => j.d.length);
   let modo = '', mostrar = 50, R = S, F = [], desfazer = null, relogio;
   const salvarEstado = () => gravar(L.id + '.estado', e);
@@ -95,12 +96,23 @@
   }
 
   // ---------- juntos ----------
+  const NOMES = { 2: ['par', 'pares'], 3: ['trio', 'trios'], 4: ['quadra', 'quadras'], 5: ['quina', 'quinas'], 6: ['sena', 'senas'] };
+  const nomeGrupo = (k, q) => L.id === 'lotofacil' ? (q === 1 ? 'grupo' : 'grupos') : NOMES[k][q === 1 ? 0 : 1];
+  // Na Lotofácil, os tamanhos do meio têm milhões de grupos e podem demorar em celular: avisa antes de calcular.
+  let espera;
   function juntos() {
-    const ordem = M.temMenos(e.k) ? e.jOrdem : 'mais', nome = { 2: ['par', 'pares'], 3: ['trio', 'trios'], 4: ['quadra', 'quadras'] }[e.k];
-    $('j-ordem').disabled = !M.temMenos(e.k); $('j-ordem').value = ordem;
-    const n = M.combinacoes(R, e.k, { ordem, contendo: e.contendo });
-    $('j-nota').textContent = M.temMenos(e.k) ? 'Toque para abrir no volante.' : `Toque para abrir no volante. A lista de menos vezes só existe para pares: há ${e.k === 3 ? 'trios' : 'quadras'} demais, e ${e.k === 3 ? 'muitos nunca saíram' : 'a maioria nunca saiu'}.`;
-    $('j-lista').innerHTML = n.map(({ vezes, grupos }) => `<div class="nivel"><h3>${vezes ? vez(vezes) : 'Nunca'} <span class="nota">${num(grupos.length)} ${nome[grupos.length > 1 ? 1 : 0]}</span></h3><div class="fichas">${grupos.slice(0, 40).map(g => `<button class="grupo" data-a="abrir" data-d="${g}" aria-label="${g.map(dd).join(', ')}, abrir no volante">${g.map(n => `<span class="b c">${dd(n)}</span>`).join('')}</button>`).join('')}</div>${grupos.length > 40 ? `<p class="nota">e mais ${num(grupos.length - 40)} com a mesma quantidade</p>` : ''}</div>`).join('') || '<p>Nenhum grupo neste filtro.</p>';
+    clearTimeout(espera);
+    if (L.id !== 'lotofacil' || e.k < 6 || e.k > 12) return mostrarJuntos();
+    $('j-lista').innerHTML = '<p class="nota" role="status">Calculando…</p>';
+    espera = setTimeout(mostrarJuntos, 30);
+  }
+  function mostrarJuntos() {
+    const k = e.k, ordem = M.temMenos(k) ? e.jOrdem : 'mais', fem = L.id !== 'lotofacil' && k > 3, nenhum = fem ? 'Nenhuma' : 'Nenhum';
+    $('j-ordem').disabled = !M.temMenos(k); $('j-ordem').value = ordem;
+    const n = M.combinacoes(R, k, { ordem, contendo: e.contendo }), alvo = L.id === 'lotofacil' ? `grupo de ${k} dezenas` : nomeGrupo(k, 1);
+    $('j-nota').textContent = 'Toque para abrir no volante.' + (M.temMenos(k) ? '' : ` Sem a lista de menos vezes: a maioria ${fem ? 'das' : 'dos'} ${L.id === 'lotofacil' ? `grupos de ${k}` : nomeGrupo(k, 2)} saiu pouco ou nunca.`);
+    const unico = ordem === 'mais' && n[0]?.vezes === 1 ? `<p class="painel">${nenhum} ${alvo} saiu mais de uma vez neste filtro.</p>` : '';
+    $('j-lista').innerHTML = unico + n.map(({ vezes, qtd, grupos }) => `<div class="nivel"><h3>${vezes ? vez(vezes) : 'Nunca'} <span class="nota">${num(qtd)} ${nomeGrupo(k, qtd)}</span></h3><div class="fichas">${grupos.map(g => `<button class="grupo" data-a="abrir" data-d="${g}" aria-label="${g.map(dd).join(', ')}, abrir no volante">${g.map(n => `<span class="b c">${dd(n)}</span>`).join('')}</button>`).join('')}</div>${qtd > grupos.length ? `<p class="nota">e mais ${num(qtd - grupos.length)} com a mesma quantidade</p>` : ''}</div>`).join('') || '<p>Nenhum grupo neste filtro.</p>';
   }
 
   // ---------- gerar ----------
@@ -186,6 +198,11 @@
   const opcoes = (l, p = '') => l.map(v => `<option value="${v}">${p}${v}</option>`).join('');
   document.title = $('titulo').textContent = `${L.nome} em números`;
   document.querySelectorAll('.loterias a').forEach(a => { if (a.dataset.l === L.id) a.setAttribute('aria-current', 'page'); a.addEventListener('click', () => { a.hash = location.hash; }); });
+  // Tamanho do grupo em Juntos: de 2 até o sorteio inteiro. Botões ou, quando são muitos (Lotofácil), lista.
+  const tamanhos = Array.from({ length: MIN - 1 }, (_, i) => i + 2), emLista = L.id === 'lotofacil';
+  $('j-k').hidden = emLista; $('l-tam').hidden = !emLista;
+  $('j-k').innerHTML = emLista ? '' : tamanhos.map(k => `<button data-v="${k}">${NOMES[k][1][0].toUpperCase() + NOMES[k][1].slice(1)}</button>`).join('');
+  $('j-tam').innerHTML = tamanhos.map(k => `<option value="${k}">${k} dezenas</option>`).join('');
   $('l-virada').hidden = !L.virada; $('l-sorteio').hidden = !DUPLA;
   $('f-periodo').options[0].textContent = `Desde ${S[0][1].slice(0, 4)}`; $('f-de').min = $('f-ate').min = S[0][1];
   $('g-entre').innerHTML = opcoes(L.entre); $('g-qtd').innerHTML = opcoes(Array.from({ length: MAX - MIN + 1 }, (_, i) => MIN + i));
@@ -196,7 +213,7 @@
   const liga = (id, campo, n, filtro) => { const x = $(id); x.value = e[campo]; if (x.tagName === 'SELECT' && x.selectedIndex < 0) { x.selectedIndex = 0; e[campo] = n ? +x.value : x.value; } x.addEventListener('change', () => { e[campo] = n ? +x.value : x.value; salvarEstado(); if (filtro) { mostrar = 50; recortar(); } desenhar(); }); };
   for (const [id, c] of [['f-periodo', 'periodo'], ['f-virada', 'virada'], ['f-de', 'de'], ['f-ate', 'ate']]) liga(id, c, false, true);
   liga('f-sorteio', 'sorteio', true, true);
-  liga('j-ordem', 'jOrdem'); liga('j-contendo', 'contendo', true); liga('g-regra', 'regra'); liga('g-entre', 'entre', true); liga('g-qtd', 'qtd', true); liga('g-n', 'n', true);
+  liga('j-tam', 'k', true); liga('j-ordem', 'jOrdem'); liga('j-contendo', 'contendo', true); liga('g-regra', 'regra'); liga('g-entre', 'entre', true); liga('g-qtd', 'qtd', true); liga('g-n', 'n', true);
   $('r-ordem').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) { e.ordem = b.dataset.v; salvarEstado(); desenhar(); } });
   $('j-k').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) { e.k = +b.dataset.v; salvarEstado(); desenhar(); } });
   $('g-ir').addEventListener('click', gerarAgora);
