@@ -1,5 +1,9 @@
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0b1712);--ink:light-dark(#10231b,#e9f3ed);--sub:light-dark(#4d6358,#a3b9ae);--campo:light-dark(#e4f4ea,#12261d);--linha:light-dark(#c4ddcf,#264438);--verde:light-dark(#0b6b45,#56c794);--faixa:#0a4d34;--calor:light-dark(#72c79a,#27835a);--frio:light-dark(#fff,#12261d);--bola:#ffd21f}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* Cada loteria tem a sua cor, para não confundir uma tela com a outra. */
+:root[data-loteria=lotofacil]{--campo:light-dark(#f8e8f6,#25142a);--linha:light-dark(#e3c6df,#4a2b50);--verde:light-dark(#8a1580,#e08ad8);--faixa:#6d1066;--calor:light-dark(#dc93d3,#8b3a86)}
+:root[data-loteria=quina]{--campo:light-dark(#e8ebfa,#151b33);--linha:light-dark(#c8cfec,#2d3861);--verde:light-dark(#2b3aa0,#9aa8f5);--faixa:#1f2a78;--calor:light-dark(#98a5ea,#4353b5)}
+:root[data-loteria=duplasena]{--campo:light-dark(#fbe9ea,#2b1518);--linha:light-dark(#ecc8cb,#56292e);--verde:light-dark(#a01c2a,#f2939c);--faixa:#7c1420;--calor:light-dark(#ee9ca3,#a03a45)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
@@ -10,7 +14,10 @@ h1{font-size:clamp(30px,8vw,44px);font-weight:800;line-height:1.05}
 h2{font-size:26px;font-weight:800;line-height:1.15;margin-bottom:8px}
 h3{font-size:18px;font-weight:700;margin:0 0 6px}
 .faixa{background:var(--faixa);color:#fff;padding-block:22px 16px}
-#base{margin-top:4px;color:#cfe9dc}#base.velho{color:var(--bola);font-weight:600}
+.loterias{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:16px}
+.loterias a{display:grid;place-content:center;min-height:44px;padding:0 10px;color:#fff;text-decoration:none;font-weight:600;font-size:15px;white-space:nowrap;border:1px solid #ffffff59;border-radius:8px}
+.loterias a[aria-current]{background:#fff;color:#10231b;border-color:#fff;font-weight:700}
+#base{margin-top:4px;color:#ffffffd9}#base.velho{color:var(--bola);font-weight:600}
 #recorte{margin-top:10px;font-weight:600}
 .filtros,.linha{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
 label{font-size:14px;font-weight:600;display:block}
@@ -19,13 +26,13 @@ button{font:600 16px Barlow,system-ui,sans-serif;color:var(--ink);background:var
 button:disabled{opacity:.45;cursor:default}
 :focus-visible{outline:3px solid var(--bola);outline-offset:2px;box-shadow:0 0 0 2px #10231b}
 .forte{background:var(--verde);border-color:var(--verde);color:light-dark(#fff,#06150e);font-weight:700}
-nav{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;background:var(--faixa);border-top:1px solid #2d7356}
-nav a{flex:1 1 auto;text-align:center;padding:12px 3px;color:#cfe9dc;text-decoration:none;font-weight:600;font-size:clamp(13px,3.9vw,16px);border-bottom:4px solid transparent}
+nav{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;background:var(--faixa);border-top:1px solid #ffffff33}
+nav a{flex:1 1 auto;text-align:center;padding:12px 3px;color:#ffffffd9;text-decoration:none;font-weight:600;font-size:clamp(13px,3.9vw,16px);border-bottom:4px solid transparent}
 nav a[aria-current]{color:#fff;border-color:var(--bola)}
 main{padding-block:22px 36px;min-height:60vh}
 .larga{grid-column:1/-1}
 .nota{color:var(--sub);margin-block:4px 10px}
-.volante{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;background:var(--campo);padding:8px;border-radius:12px}
+.volante{display:grid;grid-template-columns:repeat(var(--col,10),minmax(0,1fr));gap:4px;background:var(--campo);padding:8px;border-radius:12px}
 .volante button{padding:0;min-height:50px;border-radius:7px;display:grid;place-content:center;line-height:1.1;font-size:17px;font-weight:700;background:color-mix(in oklab,var(--calor) calc(var(--q,0)*1%),var(--frio))}
 .volante small{display:block;font-size:12px;font-weight:600;text-align:center;opacity:.85}
 .volante button[aria-pressed=true]{background:var(--bola);color:#10231b;border-color:#10231b}
@@ -65,9 +72,9 @@ details{margin-top:14px}summary{min-height:44px;padding:9px 0;font-weight:700;cu
 .acertos small{display:block;font-size:14px;font-weight:600;color:var(--sub)}
 .b.errou{background:var(--bg);color:var(--sub);box-shadow:inset 0 0 0 1px var(--linha)}
 .selo{display:inline-block;background:var(--verde);color:light-dark(#fff,#06150e);font-weight:700;font-size:13px;padding:1px 8px;border-radius:10px}
-footer{background:var(--faixa);color:#dff1e8;padding-block:24px 32px;font-size:15px}footer p+p{margin-top:8px}footer a{color:#fff}
+footer{background:var(--faixa);color:#ffffffe6;padding-block:24px 32px;font-size:15px}footer p+p{margin-top:8px}footer a{color:#fff}
 #aviso{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:6px 8px 6px 16px;border-radius:10px;font-weight:600;display:none;align-items:center;gap:10px;min-height:48px;width:max-content;max-width:calc(100% - 32px);z-index:9}
 #aviso.on{display:flex}#aviso button{background:none;border:0;color:inherit;text-decoration:underline;min-height:36px}
-@media(min-width:700px){.larga{grid-column:auto}.filtros,#s-gerar .linha{grid-template-columns:repeat(4,minmax(0,1fr))}.volante{gap:6px;padding:12px}.volante button{font-size:20px;min-height:56px}}
+@media(min-width:700px){.loterias{grid-template-columns:repeat(4,minmax(0,1fr))}.larga{grid-column:auto}.filtros,#s-gerar .linha{grid-template-columns:repeat(4,minmax(0,1fr))}.volante{gap:6px;padding:12px}.volante button{font-size:20px;min-height:56px}}
 @media(max-width:380px){.volante{gap:3px;padding:5px}.volante button{font-size:15px}.b{width:34px;height:34px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

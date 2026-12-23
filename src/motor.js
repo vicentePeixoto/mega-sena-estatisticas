@@ -1,12 +1,18 @@
 // Cálculos puros, sem tela: usados pelo site e pelos testes.
-// Sorteio = [concurso, 'AAAA-MM-DD', [6 dezenas em ordem crescente]]
+// Motor.criar(loteria) devolve as funções com as regras dela (ver loterias.js).
+// Sorteio = [concurso, 'AAAA-MM-DD', [dezenas em ordem crescente]] e, na Dupla Sena, mais 1 ou 2 (1º ou 2º sorteio).
 (function (raiz) {
-  const TODAS = Array.from({ length: 60 }, (_, i) => i + 1);
+ const conta = (n, k) => { let r = 1; for (let i = 0; i < k; i++) r = r * (n - i) / (i + 1); return n < k ? 0 : Math.round(r); };
+ raiz.Motor = { criar({ total, sorteadas, faixas }) {
+  const TODAS = Array.from({ length: total }, (_, i) => i + 1);
 
-  function filtrar(sorteios, { de = '', ate = '', virada = 'todos' } = {}, viradas = []) {
+  // Um concurso da Dupla Sena vira dois sorteios.
+  const separar = concursos => concursos.flatMap(([c, d, ...g]) => g.length > 1 ? g.map((ds, i) => [c, d, ds, i + 1]) : [[c, d, g[0]]]);
+
+  function filtrar(sorteios, { de = '', ate = '', virada = 'todos', sorteio = 0 } = {}, viradas = []) {
     const v = new Set(viradas);
-    return sorteios.filter(([c, d]) =>
-      (!de || d >= de) && (!ate || d <= ate) &&
+    return sorteios.filter(([c, d, , qual]) =>
+      (!de || d >= de) && (!ate || d <= ate) && (!sorteio || qual === sorteio) &&
       (virada === 'todos' || (virada === 'so') === v.has(c)));
   }
 
@@ -20,22 +26,29 @@
     return r;
   }
 
-  function combinar(lista, k, usar, ini = 0, atual = []) {
-    if (atual.length === k) return usar(atual);
-    for (let i = ini; i <= lista.length - (k - atual.length); i++) combinar(lista, k, usar, i + 1, [...atual, lista[i]]);
+  // Chama usar(código) para cada grupo de k dezenas da lista. O código guarda o grupo em base total + 1.
+  const B = total + 1;
+  function combinar(lista, k, usar, ini = 0, cod = 0) {
+    if (!k) return usar(cod);
+    for (let i = ini; i <= lista.length - k; i++) combinar(lista, k - 1, usar, i + 1, cod * B + lista[i]);
   }
+  const abrir = (cod, k) => { const g = Array(k); for (let i = k - 1; i >= 0; i--) { g[i] = cod % B; cod = Math.floor(cod / B); } return g; };
+
+  // A lista de "menos vezes" inclui os grupos que nunca saíram, então só existe quando há poucos grupos possíveis.
+  const temMenos = k => conta(total, k) <= 15000;
 
   // Grupos de k dezenas separados por quantidade de vezes: [{vezes, grupos}]. Empates ficam no mesmo nível.
-  // "menos" só existe para pares, e inclui os que nunca saíram.
   function combinacoes(sorteios, k, { ordem = 'mais', contendo = 0, niveis = 6 } = {}) {
-    const conta = new Map();
-    if (k === 2) combinar(TODAS, 2, g => conta.set(g.join('-'), 0));
-    for (const s of sorteios) combinar(s[2], k, g => { const c = g.join('-'); conta.set(c, (conta.get(c) || 0) + 1); });
-    const porVezes = new Map();
-    for (const [c, vezes] of conta) {
-      const g = c.split('-').map(Number);
+    const vezesDe = new Map(), porVezes = new Map();
+    if (B ** k <= 2e6) {
+      const v = new Uint32Array(B ** k);
+      for (const s of sorteios) combinar(s[2], k, c => { v[c]++; });
+      if (ordem === 'menos' && temMenos(k)) combinar(TODAS, k, c => vezesDe.set(c, v[c]));
+      else v.forEach((q, c) => { if (q) vezesDe.set(c, q); });
+    } else for (const s of sorteios) combinar(s[2], k, c => vezesDe.set(c, (vezesDe.get(c) || 0) + 1));
+    for (const [c, vezes] of [...vezesDe].sort((a, b) => a[0] - b[0])) {
+      const g = abrir(c, k);
       if (contendo && !g.includes(contendo)) continue;
-      if (!vezes && ordem === 'mais') continue;
       if (!porVezes.has(vezes)) porVezes.set(vezes, []);
       porVezes.get(vezes).push(g);
     }
@@ -49,16 +62,16 @@
     return { onde, parceiros: frequencias(onde).filter(x => !grupo.includes(x.n)).map(({ n, vezes }) => ({ n, vezes })) };
   }
 
-  // Sorteios em que o jogo faria sena, quina ou quadra. Cada sorteio conta uma vez, pelo maior acerto.
+  // Sorteios em que o jogo seria premiado, por faixa: [{acertos, nome, sorteios}]. Cada sorteio conta uma vez, pelo maior acerto.
   function acertos(sorteios, jogo) {
-    const j = new Set(jogo), r = { sena: [], quina: [], quadra: [] }, nome = { 6: 'sena', 5: 'quina', 4: 'quadra' };
-    for (const s of sorteios) r[nome[s[2].filter(n => j.has(n)).length]]?.push(s);
+    const j = new Set(jogo), r = faixas.map(([q, nome]) => ({ acertos: q, nome, sorteios: [] }));
+    for (const s of sorteios) { const q = s[2].filter(n => j.has(n)).length; r.find(f => f.acertos === q)?.sorteios.push(s); }
     return r;
   }
 
   // Soma dos pares de cada dezena com as do grupo. Útil quando o grupo inteiro quase nunca saiu.
   function somaDosPares(sorteios, grupo) {
-    const soma = Array(61).fill(0);
+    const soma = Array(total + 1).fill(0);
     for (const [, , ds] of sorteios) {
       const q = ds.filter(n => grupo.includes(n)).length;
       if (q) ds.forEach(n => { soma[n] += q; });
@@ -67,9 +80,10 @@
   }
 
   function paresDoGrupo(sorteios, grupo) {
-    const r = [];
-    combinar([...grupo].sort((a, b) => a - b), 2, g => r.push({ grupo: g, vezes: comGrupo(sorteios, g).onde.length }));
-    return r.sort((a, b) => b.vezes - a.vezes);
+    const g = new Set(grupo), v = new Map();
+    combinar([...g].sort((a, b) => a - b), 2, c => v.set(c, 0));
+    for (const s of sorteios) combinar(s[2].filter(n => g.has(n)), 2, c => v.set(c, v.get(c) + 1));
+    return [...v].map(([c, vezes]) => ({ grupo: abrir(c, 2), vezes })).sort((a, b) => b.vezes - a.vezes);
   }
 
   const ordenar = (lista, ordem) => [...lista].sort((a, b) => (ordem === 'mais' ? b.vezes - a.vezes : a.vezes - b.vezes) || a.n - b.n);
@@ -122,7 +136,9 @@
     return jogo.sort((a, b) => a - b);
   }
 
-  function apostas(q) { let r = 1; for (let i = 0; i < 6; i++) r = r * (q - i) / (i + 1); return q < 6 ? 0 : Math.round(r); }
+  // Quantas apostas mínimas cabem em um jogo de q dezenas.
+  const apostas = q => conta(q, sorteadas);
 
-  raiz.Motor = { filtrar, frequencias, combinacoes, comGrupo, acertos, somaDosPares, paresDoGrupo, ordenar, primeiras, candidatas, gerar, apostas };
+  return { separar, filtrar, frequencias, temMenos, combinacoes, comGrupo, acertos, somaDosPares, paresDoGrupo, ordenar, primeiras, candidatas, gerar, apostas };
+ } };
 })(globalThis);

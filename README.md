@@ -1,4 +1,4 @@
-# Mega-Sena em números
+# Loterias em números
 
 Site publicado (gerado a partir do repositório privado).
 
