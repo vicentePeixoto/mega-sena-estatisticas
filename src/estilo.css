@@ -58,6 +58,21 @@ main{padding-block:22px 36px;min-height:60vh}
 #r-lista li{display:grid;grid-template-columns:38px minmax(0,1fr) 62px;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--linha)}
 #r-lista b{font-size:20px;text-align:right}#r-lista b small{display:block;font-size:13px;font-weight:600;color:var(--sub)}
 .barra{height:12px;border-radius:6px;background:var(--campo);overflow:hidden}.barra i{display:block;height:100%;background:var(--verde);border-radius:6px}
+#q-lista{list-style:none;margin:0;padding:0}#q-lista li{border-bottom:1px solid var(--linha)}#q-lista .painel{margin:0 0 14px}
+.jejum{display:grid;grid-template-columns:38px minmax(0,1fr) 52px;gap:10px;align-items:center;width:100%;padding:7px 0;border:0;border-radius:0;background:none;text-align:left}
+.jejum b{font-size:20px;line-height:1.2;text-align:right}.jejum b small{display:block;font-size:13px;font-weight:600;color:var(--sub)}.jejum .det{font-weight:400}
+.trilho{display:block;position:relative;height:12px;border-radius:4px;background:var(--campo)}
+.trilho i{display:block;height:100%;background:var(--verde);border-radius:0 4px 4px 0}
+.trilho u,.media-k i{background:var(--ink);box-shadow:0 0 0 2px var(--bg)}
+.trilho u{position:absolute;top:-3px;width:3px;height:18px;margin-left:-1px;border-radius:2px}
+.chave{white-space:nowrap;margin:0 6px}.chave i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px;background:var(--ink)}
+.barra-k i{background:var(--verde)}.media-k i{width:3px;height:16px;margin:0 6px 0 2px;vertical-align:-3px}
+.colunas{display:flex;align-items:flex-end;gap:2px;margin-top:4px}
+.colunas div{flex:1 1 0;text-align:center;font-size:13px;line-height:1.3}
+.colunas i{display:block;max-width:44px;margin:2px auto 0;background:var(--verde);border-radius:4px 4px 0 0}
+.colunas small{font-size:13px;color:var(--sub)}.colunas span{display:block;border-top:1px solid var(--sub);padding-top:3px;color:var(--sub)}
+.colunas .agora i{background:var(--ink)}.colunas .agora span,.colunas .agora small{color:var(--ink);font-weight:700}
+.eixo{font-size:14px;margin-block:12px 4px}
 .det{font-size:14px;color:var(--sub);display:block;margin-top:3px}
 .nivel{padding:14px 0;border-bottom:1px solid var(--linha)}
 .alerta{background:var(--bola);color:#10231b;font-weight:600;padding:10px 14px;border-radius:8px}

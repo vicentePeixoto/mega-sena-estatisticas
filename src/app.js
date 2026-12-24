@@ -15,7 +15,7 @@
   const dez = l => Array.isArray(l) ? [...new Set(l)].filter(n => Number.isInteger(n) && n >= 1 && n <= L.total).slice(0, MAX) : [];
 
   const g0 = ler(L.id + '.estado', {});
-  const e = { periodo: 'tudo', virada: 'todos', sorteio: 0, de: '', ate: '', ordem: 'mais', k: 2, jOrdem: 'mais', contendo: 0, regra: 'mais', entre: L.entre[0], qtd: MIN, n: 1, ...g0, sel: dez(g0.sel), fixas: dez(g0.fixas), excluidas: Array.isArray(g0.excluidas) ? g0.excluidas.filter(n => Number.isInteger(n) && n >= 1 && n <= L.total) : [] };
+  const e = { periodo: 'tudo', virada: 'todos', sorteio: 0, de: '', ate: '', ordem: 'mais', ver: 'vezes', jejOrdem: 'atual', k: 2, jOrdem: 'mais', contendo: 0, regra: 'mais', entre: L.entre[0], qtd: MIN, n: 1, ...g0, sel: dez(g0.sel), fixas: dez(g0.fixas), excluidas: Array.isArray(g0.excluidas) ? g0.excluidas.filter(n => Number.isInteger(n) && n >= 1 && n <= L.total) : [] };
   if (!Number.isInteger(e.k) || e.k < 2 || e.k > MIN) e.k = 2;
   let jogos = ler(L.id + '.jogos', []); jogos = (Array.isArray(jogos) ? jogos : []).map(j => ({ ...j, d: dez(j?.d) })).filter(j => j.d.length);
   let modo = '', mostrar = 50, R = S, F = [], desfazer = null, relogio;
@@ -89,10 +89,40 @@
 
   // ---------- ranking ----------
   function ranking() {
+    const jej = e.ver === 'jejum';
+    for (const [id, some] of [['r-vezes', jej], ['r-jejum', !jej]]) $(id).hidden = some;
+    if (jej) return listaJejuns();
     const o = e.ordem, l = o === 'numero' ? F : o === 'atraso' ? [...F].sort((a, b) => b.atraso - a.atraso || a.n - b.n) : M.ordenar(F, o);
     const c = o === 'atraso' ? 'atraso' : 'vezes', ma = Math.max(1, ...F.map(x => x[c]));
     $('r-nota').textContent = !R.length ? '' : `Em média, cada dezena saiu ${num(+(R.length * L.sorteadas / L.total).toFixed(1))} vezes neste período. ${L.virada && e.virada === 'so' ? 'Com tão poucos sorteios, há muitos empates.' : ''}`;
     $('r-lista').innerHTML = l.map(x => `<li><span class="b">${dd(x.n)}</span><div><div class="barra"><i style="width:${x[c] / ma * 100}%"></i></div><span class="det">${!x.ultimo ? 'Nunca saiu neste período' : x.atraso ? `Última em ${br(x.ultimo[1])}, há ${num(x.atraso)} ${x.atraso === 1 ? 'sorteio' : 'sorteios'}` : `Saiu no último sorteio, ${br(x.ultimo[1])}`}</span></div><b>${num(x.vezes)}<small>${R.length ? (x.vezes / R.length * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) : 0}%</small></b></li>`).join('');
+  }
+
+  // ---------- jejuns (dentro do ranking) ----------
+  const dec = n => n.toLocaleString('pt-BR', { maximumFractionDigits: 1 }), sort = n => `${dec(n)} ${n < 2 ? 'sorteio' : 'sorteios'}`;
+  const tempo = d => d < 1 ? '' : d < 730 ? `, cerca de ${num(Math.round(d))} ${Math.round(d) === 1 ? 'dia' : 'dias'}` : `, cerca de ${dec(d / 365.25)} anos`;
+  let aberta = 0;
+  function listaJejuns() {
+    const J = M.jejuns(R), o = e.jejOrdem, c = { atual: 'atual', media: 'media', recorde: 'recorde' }[o];
+    const l = c ? [...J].sort((a, b) => (b[c] ?? -1) - (a[c] ?? -1) || a.n - b.n) : J;
+    const q = J.reduce((a, x) => a + x.lista.length, 0), soma = k => J.reduce((a, x) => a + (x[k] || 0) * x.lista.length, 0) / q;
+    $('q-resumo').innerHTML = !q ? '<p>Poucos sorteios neste filtro para calcular jejuns.</p>' :
+      `<p class="grande">Em média, uma dezena fica ${sort(soma('media'))} sem sair${tempo(soma('dias'))}.</p><p class="nota">Passar da média não deixa a dezena mais perto de sair: cada sorteio é independente.</p>`;
+    const ma = Math.max(1, ...J.map(x => Math.max(x.atual, x.media || 0))), pos = v => v / ma * 100;
+    $('q-lista').innerHTML = l.map(x => `<li><button class="jejum" data-a="jejum" data-n="${x.n}" aria-expanded="${aberta === x.n}"><span class="b">${dd(x.n)}</span>
+      <span><span class="trilho"><i style="width:${pos(x.atual)}%"></i>${x.media === null ? '' : `<u style="left:${pos(x.media)}%"></u>`}</span><span class="det">${[o !== 'atual' && o !== 'numero' && `Agora ${num(x.atual)}`, o !== 'media' && (x.media === null ? 'Sem média neste filtro' : `Média ${dec(x.media)}`), o !== 'recorde' && `Recorde ${num(x.recorde)}${x.atual && x.atual === x.recorde ? ', agora' : ''}`].filter(Boolean).join('. ')}.</span></span>
+      <b>${o === 'media' ? (x.media === null ? '–' : dec(x.media)) : num(o === 'recorde' ? x.recorde : x.atual)}<small>${{ media: 'média', recorde: 'recorde' }[o] || 'agora'}</small></b></button>${aberta === x.n ? detalheJejum(x) : ''}</li>`).join('');
+  }
+  function detalheJejum(x) {
+    const q = x.lista.length; if (!q) return '<div class="painel"><p>Esta dezena saiu menos de duas vezes neste filtro.</p></div>';
+    const f = M.faixasDeJejum(x.lista, x.recorde), ma = Math.max(...f.map(y => y.qtd)), maior = x.lista.filter(j => j >= x.atual).length;
+    const nome = y => y.de === y.ate ? `${y.de}` : `${y.de} a ${y.ate}`, agora = y => x.atual >= y.de && x.atual <= y.ate;
+    return `<div class="painel"><h3>Jejuns da ${dd(x.n)}</h3>
+      <p>Média de ${sort(x.media)}${tempo(x.dias)}. ${x.mediana ? `Metade durou até ${sort(x.mediana)}.` : 'Em mais da metade das vezes, saiu de novo no sorteio seguinte.'}</p>
+      <p>${x.atual ? `Está há ${sort(x.atual)} sem sair. Isso ${maior ? `já aconteceu, por esse tempo ou mais, em ${num(maior)} dos ${num(q)} jejuns (${dec(maior / q * 100)}%)` : 'nunca tinha acontecido neste período'}.` : 'Saiu no último sorteio.'}</p>
+      <p class="nota eixo">Quantos jejuns de cada tamanho</p>
+      <div class="colunas" role="list">${f.map(y => `<div role="listitem" class="${agora(y) ? 'agora' : ''}" title="${nome(y)} sorteios sem sair: ${vez(y.qtd)}" aria-label="${nome(y)} sorteios sem sair: ${vez(y.qtd)}${agora(y) ? ', faixa do jejum atual' : ''}"><small>${y.qtd ? num(y.qtd) : ''}</small><i style="height:${y.qtd ? Math.max(2, y.qtd / ma * 130) : 0}px"></i><span>${y.de}${y.de === y.ate ? '' : '+'}</span></div>`).join('')}</div>
+      <p class="nota eixo">Sorteios sem sair${f[0].ate ? `, de ${f[0].ate + 1} em ${f[0].ate + 1}` : ''}. <span class="chave"><i></i> faixa do jejum atual</span></p></div>`;
   }
 
   // ---------- juntos ----------
@@ -165,6 +195,8 @@
     for (const k in TELAS) $('s-' + k).hidden = k !== t;
     document.querySelectorAll('nav a').forEach(a => a.hash === '#' + t ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
     document.querySelectorAll('#r-ordem button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === e.ordem));
+    document.querySelectorAll('#r-ver button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === e.ver));
+    document.querySelectorAll('#q-ordem button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === e.jejOrdem));
     document.querySelectorAll('#j-k button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === e.k));
     TELAS[t]();
   }
@@ -188,6 +220,7 @@
     apagar(b) { const a = jogos; jogos = jogos.filter((_, i) => i !== +b.dataset.i); gravar(L.id + '.jogos', jogos); listaJogos(); avisar('Jogo apagado.', () => { jogos = a; gravar(L.id + '.jogos', jogos); desenhar(); }); },
     'apagar-todos'() { const a = jogos; jogos = []; gravar(L.id + '.jogos', jogos); listaJogos(); avisar('Jogos apagados.', () => { jogos = a; gravar(L.id + '.jogos', jogos); desenhar(); }); },
     marca(b) { const n = +b.dataset.n; if (e.fixas.includes(n)) { e.fixas = e.fixas.filter(x => x !== n); e.excluidas = [...e.excluidas, n]; } else if (e.excluidas.includes(n)) e.excluidas = e.excluidas.filter(x => x !== n); else if (e.fixas.length < MAX) e.fixas = [...e.fixas, n]; else e.excluidas = [...e.excluidas, n]; salvarEstado(); gerador(); },
+    jejum(b) { const n = +b.dataset.n; aberta = aberta === n ? 0 : n; listaJejuns(); $('q-lista').querySelector(`[data-n="${n}"]`).focus({ preventScroll: true }); },
     ir: b => ir(b.dataset.v),
     mais() { mostrar += 100; sorteios(); },
     desfazer() { const f = desfazer; $('aviso').classList.remove('on'); f?.(); }
@@ -215,6 +248,7 @@
   liga('f-sorteio', 'sorteio', true, true);
   liga('j-tam', 'k', true); liga('j-ordem', 'jOrdem'); liga('j-contendo', 'contendo', true); liga('g-regra', 'regra'); liga('g-entre', 'entre', true); liga('g-qtd', 'qtd', true); liga('g-n', 'n', true);
   $('r-ordem').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) { e.ordem = b.dataset.v; salvarEstado(); desenhar(); } });
+  for (const [id, c] of [['r-ver', 'ver'], ['q-ordem', 'jejOrdem']]) $(id).addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) { e[c] = b.dataset.v; salvarEstado(); desenhar(); } });
   $('j-k').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) { e.k = +b.dataset.v; salvarEstado(); desenhar(); } });
   $('g-ir').addEventListener('click', gerarAgora);
   $('c-busca').addEventListener('input', () => { mostrar = 50; sorteios(); });

@@ -26,6 +26,30 @@
     return r;
   }
 
+  // Jejum = sorteios seguidos sem a dezena sair, entre uma vez e a seguinte (0 = saiu em dois sorteios seguidos).
+  // O jejum atual ainda não terminou: fica fora da média, mas pode ser o recorde.
+  function jejuns(sorteios) {
+    const r = TODAS.map(n => ({ n, lista: [], dias: 0, ult: -1 }));
+    sorteios.forEach(([, d, ds], i) => ds.forEach(n => {
+      const x = r[n - 1];
+      if (x.ult >= 0) { x.lista.push(i - x.ult - 1); x.dias += (Date.parse(d) - Date.parse(sorteios[x.ult][1])) / 864e5; }
+      x.ult = i;
+    }));
+    return r.map(({ n, lista, dias, ult }) => {
+      const q = lista.length, o = [...lista].sort((a, b) => a - b), atual = sorteios.length - 1 - ult;
+      return { n, lista, atual, saiu: ult >= 0, media: q ? lista.reduce((a, b) => a + b, 0) / q : null, dias: q ? dias / q : null,
+        mediana: q ? (o[(q - 1) >> 1] + o[q >> 1]) / 2 : null, recorde: Math.max(atual, o.at(-1) ?? 0) };
+    });
+  }
+
+  // Quantidade de jejuns por tamanho, em faixas iguais (no máximo 12): [{de, ate, qtd}].
+  function faixasDeJejum(lista, ate) {
+    const passo = [1, 2, 5, 10, 20, 25, 50, 100, 250, 500, 1000].find(p => (ate + 1) / p <= 12) || Math.ceil((ate + 1) / 12);
+    const f = Array.from({ length: Math.floor(ate / passo) + 1 }, (_, i) => ({ de: i * passo, ate: (i + 1) * passo - 1, qtd: 0 }));
+    lista.forEach(j => { f[Math.floor(j / passo)].qtd++; });
+    return f;
+  }
+
   // Cada grupo de k dezenas tem um código único, de 0 a conta(total, k) - 1. Código maior = grupo que vem antes na ordem crescente.
   // Assim as contagens cabem em uma lista simples, mesmo com os milhões de grupos da Lotofácil.
   const BIN = Array.from({ length: total + 1 }, (_, n) => Array.from({ length: sorteadas + 1 }, (_, k) => conta(n, k)));
@@ -148,6 +172,6 @@
   // Quantas apostas mínimas cabem em um jogo de q dezenas.
   const apostas = q => conta(q, sorteadas);
 
-  return { separar, filtrar, frequencias, temMenos, combinacoes, comGrupo, acertos, somaDosPares, paresDoGrupo, ordenar, primeiras, candidatas, gerar, apostas };
+  return { separar, filtrar, frequencias, jejuns, faixasDeJejum, temMenos, combinacoes, comGrupo, acertos, somaDosPares, paresDoGrupo, ordenar, primeiras, candidatas, gerar, apostas };
  } };
 })(globalThis);
