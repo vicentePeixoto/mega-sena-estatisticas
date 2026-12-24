@@ -6,7 +6,7 @@
 <meta name="claude:search" content="Estatísticas de todos os sorteios da Mega-Sena, Lotofácil, Quina e Dupla Sena. Mostra as dezenas mais e menos sorteadas e as que mais saíram juntas, e permite montar ou gerar jogos em um volante.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700;800&display=swap">
-<link rel="stylesheet" href="src/estilo.css?v=9336df653e">
+<link rel="stylesheet" href="src/estilo.css?v=33e62494df">
 </head>
 <body>
 <header class="faixa">
@@ -14,7 +14,7 @@
     <a data-l="mega" href="?loteria=mega">Mega-Sena</a><a data-l="lotofacil" href="?loteria=lotofacil">Lotofácil</a><a data-l="quina" href="?loteria=quina">Quina</a><a data-l="duplasena" href="?loteria=duplasena">Dupla Sena</a>
   </div>
   <h1 id="titulo">Loterias em números</h1>
-  <p id="base"></p>
+  <div class="info"><p id="base"></p><button id="b-nov" data-a="novidades" aria-haspopup="dialog">Novidades<i hidden></i></button></div>
   <div class="filtros">
     <label>Período
       <select id="f-periodo">
@@ -108,6 +108,11 @@
   <p>Resultados das Loterias Caixa, obtidos via <a id="fonte" href="https://valorfinal.com.br/dados">ValorFinal</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.pt-br">CC BY 4.0</a>). Site independente, sem vínculo com a Caixa.</p>
   <p>Desenvolvido por Vicente Peixoto (<a href="mailto:empsoftware0@gmail.com">empsoftware0@gmail.com</a>)</p>
 </footer>
+<dialog id="nov" aria-labelledby="t-nov">
+  <h2 id="t-nov">Novidades</h2>
+  <ul id="nov-lista"></ul>
+  <form method="dialog"><button class="forte">Fechar</button></form>
+</dialog>
 <div id="aviso" role="status"></div>
 <script>
   // Carrega só os dados da loteria escolhida (?loteria=quina). Sem escolha, Mega-Sena.
@@ -118,7 +123,8 @@
 </script>
 <script src="data/viradas.js?v=0393d353b0"></script>
 <script src="src/loterias.js?v=5e582d9ae2"></script>
+<script src="src/novidades.js?v=d44aa21c69"></script>
 <script src="src/motor.js?v=bfd0bdfd45"></script>
-<script src="src/app.js?v=b915928937"></script>
+<script src="src/app.js?v=9f25b53929"></script>
 </body>
 </html>

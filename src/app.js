@@ -221,11 +221,18 @@
     'apagar-todos'() { const a = jogos; jogos = []; gravar(L.id + '.jogos', jogos); listaJogos(); avisar('Jogos apagados.', () => { jogos = a; gravar(L.id + '.jogos', jogos); desenhar(); }); },
     marca(b) { const n = +b.dataset.n; if (e.fixas.includes(n)) { e.fixas = e.fixas.filter(x => x !== n); e.excluidas = [...e.excluidas, n]; } else if (e.excluidas.includes(n)) e.excluidas = e.excluidas.filter(x => x !== n); else if (e.fixas.length < MAX) e.fixas = [...e.fixas, n]; else e.excluidas = [...e.excluidas, n]; salvarEstado(); gerador(); },
     jejum(b) { const n = +b.dataset.n; aberta = aberta === n ? 0 : n; listaJejuns(); $('q-lista').querySelector(`[data-n="${n}"]`).focus({ preventScroll: true }); },
+    novidades() { $('nov').showModal(); gravar('novidades.vistas', NOVIDADES.length); $('b-nov').lastChild.hidden = true; },
     ir: b => ir(b.dataset.v),
     mais() { mostrar += 100; sorteios(); },
     desfazer() { const f = desfazer; $('aviso').classList.remove('on'); f?.(); }
   };
   document.addEventListener('click', ev => { const b = ev.target.closest('[data-a]'); if (b) A[b.dataset.a]?.(b); });
+
+  // ---------- novidades ----------
+  // A bolinha no botão aparece enquanto houver novidade não vista neste navegador.
+  $('nov-lista').innerHTML = NOVIDADES.map(([d, t]) => `<li><time datetime="${d}">${br(d)}</time> ${esc(t)}</li>`).join('');
+  $('b-nov').lastChild.hidden = ler('novidades.vistas', 0) >= NOVIDADES.length;
+  $('nov').addEventListener('click', ev => { if (ev.target === $('nov')) $('nov').close(); }); // toque fora fecha
 
   // ---------- controles ----------
   const opcoes = (l, p = '') => l.map(v => `<option value="${v}">${p}${v}</option>`).join('');
