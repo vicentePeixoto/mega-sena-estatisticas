@@ -116,7 +116,7 @@
 <div id="aviso" role="status"></div>
 <script>
   // Carrega só os dados da loteria escolhida (?loteria=quina). Sem escolha, Mega-Sena.
-  const DADOS = { mega: "data/sorteios.js?v=d3d055ccca", lotofacil: "data/lotofacil.js?v=ae5932a1f7", quina: "data/quina.js?v=51c77bee3b", duplasena: "data/duplasena.js?v=5f662b4c9b" };
+  const DADOS = { mega: "data/sorteios.js?v=d3d055ccca", lotofacil: "data/lotofacil.js?v=9edb6b8931", quina: "data/quina.js?v=590ce0e472", duplasena: "data/duplasena.js?v=5f662b4c9b" };
   const pedida = new URLSearchParams(location.search).get('loteria'), LOTERIA = Object.hasOwn(DADOS, pedida) ? pedida : 'mega';
   document.documentElement.dataset.loteria = LOTERIA;
   document.write(`<script src="${DADOS[LOTERIA]}"><\/script>`);
